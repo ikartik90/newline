@@ -112,6 +112,7 @@ contextBridge.exposeInMainWorld('api', {
   },
   assistant: {
     status: () => ipcRenderer.invoke('assistant:status'),
+    download: () => ipcRenderer.invoke('assistant:download'),
     cancelDownload: () => ipcRenderer.invoke('assistant:cancelDownload'),
     messages: (noteId: string) => ipcRenderer.invoke('assistant:messages', noteId),
     usage: (noteId: string) => ipcRenderer.invoke('assistant:usage', noteId),

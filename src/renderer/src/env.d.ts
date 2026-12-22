@@ -201,12 +201,14 @@ declare global {
       }
       /**
        * The note assistant: Gemma 4 E4B, run by main on this machine. The
-       * model is not shipped with the app: the first `send` downloads it,
-       * unless main found a copy another app already holds. Each note's
-       * conversation is kept on this device and never synced.
+       * model is not shipped with the app: Settings' `download` or the first
+       * `send` downloads it, unless main found a copy another app already
+       * holds. Each note's conversation is kept on this device and never synced.
        */
       assistant: {
         status: () => Promise<AssistantModelStatus>
+        /** Download the model now, unless a copy is already on disk or on its way. */
+        download: () => Promise<void>
         /** Stop the download, keeping what landed so the next one resumes. */
         cancelDownload: () => Promise<void>
         messages: (noteId: string) => Promise<AssistantMessage[]>

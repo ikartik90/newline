@@ -109,6 +109,12 @@ export function startModelDownload(): void {
     })
 }
 
+/** Download the model, as Settings asks: looking on disk first, since another app may have put a copy there. */
+export async function requestModelDownload(): Promise<void> {
+  await getModelStatus()
+  startModelDownload()
+}
+
 /** Stop the download; what landed is kept, and the next start resumes from it. */
 export function cancelModelDownload(): void {
   downloading?.abort()
