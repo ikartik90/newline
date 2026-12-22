@@ -110,6 +110,10 @@ export function registerIpcHandlers(sidebarGlass: SidebarGlassAddon | null): voi
     return assistantService.getModelStatus()
   })
 
+  ipcMain.handle('assistant:download', () => {
+    return assistantService.requestModelDownload()
+  })
+
   ipcMain.handle('assistant:cancelDownload', () => {
     assistantService.cancelModelDownload()
   })

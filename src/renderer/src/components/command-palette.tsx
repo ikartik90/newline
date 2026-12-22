@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CommandMenuPanel } from '@/components/command-menu'
 import { commandMenuActions } from '@/components/command-menu-actions'
 
@@ -15,8 +15,8 @@ import { commandMenuActions } from '@/components/command-menu-actions'
 // sheet), so a highlighted row is the glass a shade deeper.
 // ---------------------------------------------------------------------------
 
-// No taller than main allows (`maxHeight`): past that the list scrolls under
-// the field, which stays.
+// No taller than main allows (`maxHeight`, the window between its bars): past
+// that the list scrolls under the field, which stays.
 const groundStyle = 'flex flex-col overflow-hidden bg-level-1 text-ink-body'
 
 export function CommandPalette() {
@@ -26,6 +26,10 @@ export function CommandPalette() {
     maxHeight: number
     key: number
   } | null>(null)
+  // The showing whose notes are in. Main centres the palette on its height,
+  // so it is measured only once they are: before, it would climb as they came.
+  const [answered, setAnswered] = useState(0)
+  const onNotesAnswered = useCallback(() => setAnswered(showing?.key ?? 0), [showing?.key])
   const groundRef = useRef<HTMLDivElement>(null)
   const palette = window.api.palette
 
@@ -54,13 +58,13 @@ export function CommandPalette() {
   // Main fits the window to the menu, and shows it on the first answer.
   useLayoutEffect(() => {
     const ground = groundRef.current
-    if (!ground || !palette) return
+    if (!ground || !palette || !showing || answered !== showing.key) return
     const report = () => palette.setHeight(Math.ceil(ground.getBoundingClientRect().height))
     report()
     const observer = new ResizeObserver(report)
     observer.observe(ground)
     return () => observer.disconnect()
-  }, [showing, palette])
+  }, [showing, answered, palette])
 
   const actions = showing ? commandMenuActions(showing.state, (id) => palette?.run(id)) : []
 
@@ -100,6 +104,8 @@ export function CommandPalette() {
         onOpenNote={(note) => palette.openNote(note)}
         onClose={() => palette.close()}
         autoFocus
+        uncapped
+        onNotesAnswered={onNotesAnswered}
       />
     </div>
   )

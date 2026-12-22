@@ -92,8 +92,9 @@ const notes: Note[] = [
   seed('Ideas', paragraphs('A command menu. Swipe to delete.'), [], 45 * DAY)
 ]
 
-// The assistant: the first message starts a download that fills in a few
-// seconds, then a reply that streams a canned answer word by word.
+// The assistant: Settings' Download, or the first message, starts a download
+// that fills in a few seconds; a message then gets a canned answer, streamed
+// word by word.
 // `?gemma=ready` starts with the model already on disk, as if another app had
 // downloaded it.
 const HARNESS_MODEL = '/harness/gemma.gguf'
@@ -155,6 +156,9 @@ const tokens = (text: string) => Math.ceil(text.length / 4)
 
 const assistant = {
   status: async () => modelStatus,
+  download: async () => {
+    if (modelStatus.state !== 'ready') startDownload()
+  },
   cancelDownload: async () => cancelDownload(),
   messages: async (noteId: string) => turns.filter((t) => t.noteId === noteId),
   usage: async (noteId: string): Promise<AssistantUsage> => {

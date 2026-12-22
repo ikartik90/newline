@@ -115,6 +115,18 @@ describe('model status', () => {
     expect(download).toHaveBeenCalledTimes(1)
   })
 
+  // Settings asks for the download outright, with whatever status main last saw.
+  it('downloads when asked, unless a copy has turned up on disk since', async () => {
+    download.mockReturnValue(new Promise(() => {}))
+    locate.mockResolvedValue({ path: '/lm/gemma.gguf', source: 'lm-studio' })
+    await assistant.requestModelDownload()
+    expect(download).not.toHaveBeenCalled()
+
+    locate.mockResolvedValue(null)
+    await assistant.requestModelDownload()
+    expect(download).toHaveBeenCalledTimes(1)
+  })
+
   it('goes back to missing when cancelled, and to an error when the download fails', async () => {
     download.mockImplementation(
       ({ signal }: { signal: AbortSignal }) =>

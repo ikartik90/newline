@@ -30,6 +30,7 @@ function installAssistant() {
   const assistant = {
     status: vi.fn(async (): Promise<AssistantModelStatus> => ({ state: 'missing' })),
     cancelDownload: vi.fn(async () => {}),
+    download: vi.fn(async () => {}),
     usage: vi.fn(
       async (): Promise<AssistantUsage> => ({
         usedTokens: 100,
@@ -80,8 +81,10 @@ describe('useAssistantModel', () => {
     })
   })
 
-  it('cancels the download', () => {
+  it('starts the download, and cancels it', () => {
     const { result } = renderHook(() => useAssistantModel())
+    result.current.download()
+    expect(api.assistant.download).toHaveBeenCalled()
     result.current.cancel()
     expect(api.assistant.cancelDownload).toHaveBeenCalled()
   })
@@ -233,6 +236,15 @@ describe('useAssistantModels', () => {
     })
     expect(api.assistant.models).not.toHaveBeenCalled()
     rerender({ shown: true })
+    await waitFor(() => expect(result.current.copies).toEqual([copy]))
+  })
+
+  it('lists again once a download lands', async () => {
+    const { result } = renderHook(() => useAssistantModels(true))
+    await waitFor(() => expect(result.current.copies).toEqual([]))
+    api.assistant.models.mockResolvedValue([copy])
+    act(() => api.emitStatus({ state: 'downloading', receivedBytes: 5, totalBytes: 10 }))
+    act(() => api.emitStatus({ state: 'ready', path: copy.path, source: 'huggingface' }))
     await waitFor(() => expect(result.current.copies).toEqual([copy]))
   })
 

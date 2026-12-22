@@ -45,12 +45,19 @@ afterEach(() => {
 })
 
 describe('useNoteSearch', () => {
+  // None until main first answers, so what waits on the notes can tell.
   it('lists every note for an empty query', async () => {
     const { result } = renderHook(() => useNoteSearch(''))
-    expect(result.current).toEqual([])
+    expect(result.current).toBeNull()
     await waitFor(() => expect(result.current).toEqual(all))
     expect(list).toHaveBeenCalledTimes(1)
     expect(search).not.toHaveBeenCalled()
+  })
+
+  it('answers with no notes when main cannot', async () => {
+    list.mockRejectedValueOnce(new Error('gone'))
+    const { result } = renderHook(() => useNoteSearch(''))
+    await waitFor(() => expect(result.current).toEqual([]))
   })
 
   it('treats a query of spaces as empty', async () => {

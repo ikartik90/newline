@@ -1,4 +1,4 @@
-import { useState, type ComponentType, type SVGProps } from 'react'
+import { useEffect, useState, type ComponentType, type SVGProps } from 'react'
 import { Command } from 'cmdk'
 import { Dialog } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,23 @@ import { shortcutLabel } from '@/utils/keyboard-shortcut'
 import SearchIcon from '@/assets/icons/search.svg'
 import CrossIcon from '@/assets/icons/close.svg'
 import DraftIcon from '@/assets/icons/draft.svg'
+import {
+  paletteCloseButtonStyle as closeButtonStyle,
+  paletteGroupHeadingStyle as groupHeadingStyle,
+  paletteGroupStyle as groupStyle,
+  paletteHeaderStyle as headerStyle,
+  paletteHintLabelStyle as hintLabelStyle,
+  paletteHintStyle as hintStyle,
+  paletteHotkeyStyle as hotkeyStyle,
+  paletteIconStyle as iconStyle,
+  paletteItemCaptionStyle as itemTimeStyle,
+  paletteItemHotkeyStyle as itemHotkeyStyle,
+  paletteItemStyle as itemStyle,
+  paletteItemTitleStyle as itemTitleStyle,
+  paletteListStyle as listStyle,
+  paletteListUncappedStyle as uncappedListStyle,
+  paletteRootStyle as rootStyle
+} from '@/components/palette-recipe'
 
 // ---------------------------------------------------------------------------
 // The command menu — ⌘K, then type. Ported from kartik.to's command palette,
@@ -32,9 +49,8 @@ import DraftIcon from '@/assets/icons/draft.svg'
 // The dialog's children mount only while it is open, so the field and the
 // search start empty on every open with nothing to reset. On macOS 27 and
 // later the same panel stands in a window of its own, on AppKit's glass
-// (components/command-palette.tsx), remounted for every showing.
-//
-// Its words are the sidebar's: its grey, its size, its 40% hints.
+// (components/command-palette.tsx), remounted for every showing. Its classes
+// are the palette's recipe (palette-recipe.ts), which Settings is drawn in too.
 // ---------------------------------------------------------------------------
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>
@@ -60,41 +76,9 @@ export interface CommandMenuProps {
 /** How many notes an empty field offers — the ones you were just in. */
 export const RECENT_LIMIT = 8
 
-// The `commandHeader` recipe: the palette's top row, with a divider under it.
-// Its 12px inset lands the field on the line the row icons sit on (group 4px +
-// row 8px).
-const rootStyle = 'contents [--ink-body:var(--ink-sidebar)]'
-const headerStyle =
-  'flex items-center gap-2 h-10 px-3 border-b border-border-divider shrink-0 text-ink-body'
 const inputStyle =
   'flex-1 min-w-0 bg-transparent border-none outline-none text-style-body-sm text-ink-body placeholder:text-ink-body/50'
-const iconStyle = 'shrink-0 size-5'
-
-// The way out: named as the key that does it where there is a key, drawn as
-// the button that does it where there is not. The icon button pads its glyph
-// by 4px, so it is pulled out by that much to land on the row's own inset.
-const hintStyle = 'flex items-center gap-1 shrink-0 text-style-caption text-ink-body/40'
-const hintLabelStyle = 'whitespace-nowrap'
-const closeButtonStyle = '-mr-1'
-
-// `commandList` + `commandGroup`: the scrolling column of groups, each inset
-// 4px from the panel. cmdk moves the focus onto the list once the arrows are
-// used, so it draws no ring of its own; the highlighted row says where it is.
-const listStyle = 'flex flex-col gap-1 py-2 max-h-96 overflow-y-auto outline-none'
-const groupStyle = 'flex flex-col px-1'
-const groupHeadingStyle = 'flex items-center h-6 px-2 text-style-caption text-ink-body/50'
 const emptyStyle = 'px-3 py-6 text-style-body-sm text-ink-body/50 text-center'
-
-// A sidebar row: 32px on an 8px inset, cornered as the sidebar's rows are,
-// washed when highlighted — on the glass, the title ink at 6%.
-const itemStyle =
-  'flex items-center w-full gap-2 h-8 px-2 rounded-lg cursor-default text-style-body-sm text-ink-body data-[selected=true]:bg-bg-field-hover'
-const itemTitleStyle = 'truncate'
-const itemTimeStyle = 'ml-auto shrink-0 text-style-caption text-ink-body/50 whitespace-nowrap'
-
-// A key is named as the sidebar names New note's: in the caption, at 40%.
-const hotkeyStyle = 'shrink-0 whitespace-nowrap'
-const itemHotkeyStyle = 'ml-auto shrink-0 text-style-caption text-ink-body/40 whitespace-nowrap'
 
 export function CommandMenu({ open, onClose, actions, onOpenNote }: CommandMenuProps) {
   return (
@@ -116,16 +100,27 @@ export function CommandMenuPanel({
   actions,
   onOpenNote,
   onClose,
-  autoFocus = false
+  autoFocus = false,
+  uncapped = false,
+  onNotesAnswered
 }: Omit<CommandMenuProps, 'open'> & {
   /** Take the focus on mount, where no dialog hands it over. */
   autoFocus?: boolean
+  /** Run the list as far as what holds it allows, rather than stopping it at 384px. */
+  uncapped?: boolean
+  /** Once main has first answered with the notes, so the rows are all there. */
+  onNotesAnswered?: () => void
 }) {
   const [query, setQuery] = useState('')
   // Key chips name keys; a device without a keyboard is shown none, and gets a
   // close button in the Esc chip's place.
   const hasCursor = useHasCursor()
-  const notes = useNoteSearch(query)
+  const found = useNoteSearch(query)
+  const answered = found !== null
+  const notes = found ?? []
+  useEffect(() => {
+    if (answered) onNotesAnswered?.()
+  }, [answered, onNotesAnswered])
   const needle = query.trim().toLowerCase()
   const shown = needle ? notes : notes.slice(0, RECENT_LIMIT)
   const matching = needle
@@ -177,7 +172,7 @@ export function CommandMenuPanel({
         )}
       </div>
 
-      <Command.List className={listStyle}>
+      <Command.List className={uncapped ? uncappedListStyle : listStyle}>
         <Command.Empty className={emptyStyle}>No results</Command.Empty>
 
         {shown.length > 0 && (

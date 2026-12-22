@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createCommandPalette,
   paletteBounds,
-  PALETTE_FULL_HEIGHT,
   paletteMaxHeight,
   PALETTE_WIDTH,
   paletteWindowOptions,
@@ -50,19 +49,27 @@ function fakeWindow(content = { x: 100, y: 50, width: 1200, height: 800 }) {
 
 describe('paletteBounds', () => {
   const roomy = { x: 100, y: 50, width: 1200, height: 800 }
-  const short = { x: 0, y: 0, width: 1200, height: 400 }
+  // Between the 48px top bar and the 40px bottom: 712px of room.
+  const room = 800 - 48 - 40
 
-  it('centres the palette in the window at its full height', () => {
-    const bounds = paletteBounds(roomy, PALETTE_FULL_HEIGHT)
+  // Nothing caps it but the bars: a list that fits is shown whole, unscrolled.
+  it('may stand as tall as the window between the top bar and the bottom', () => {
+    expect(paletteMaxHeight(roomy)).toBe(room)
+    expect(paletteBounds(roomy, 700)).toMatchObject({ height: 700 })
+    expect(paletteBounds(roomy, 2000)).toMatchObject({ y: 50 + 48, height: room })
+  })
+
+  it('centres the palette between the bars, at the width of the menu', () => {
+    const bounds = paletteBounds(roomy, 300)
     expect(bounds.x - roomy.x + bounds.width / 2).toBe(roomy.width / 2)
-    expect(bounds.y - roomy.y + bounds.height / 2).toBe(roomy.height / 2)
-    expect(bounds).toMatchObject({ width: PALETTE_WIDTH, height: PALETTE_FULL_HEIGHT })
+    expect(bounds.y - roomy.y - 48 + bounds.height / 2).toBe(room / 2)
+    expect(bounds).toMatchObject({ width: PALETTE_WIDTH, height: 300 })
   })
 
   // Centred afresh as the list filters, the field would jump on every key.
-  it('keeps its top as what it shows shrinks', () => {
-    expect(paletteBounds(roomy, 200).y).toBe(paletteBounds(roomy, PALETTE_FULL_HEIGHT).y)
-    expect(paletteBounds(roomy, 200).height).toBe(200)
+  it('keeps the top it took at its tallest as what it shows shrinks', () => {
+    expect(paletteBounds(roomy, 200, 500).y).toBe(paletteBounds(roomy, 500).y)
+    expect(paletteBounds(roomy, 200, 500).height).toBe(200)
   })
 
   it('keeps 24px of window on either side of a narrow window', () => {
@@ -72,17 +79,8 @@ describe('paletteBounds', () => {
     })
   })
 
-  it('stands at least 24px under the top bar and 40px above the bottom', () => {
-    expect(paletteBounds(short, PALETTE_FULL_HEIGHT)).toMatchObject({
-      y: 48 + 24,
-      height: 400 - 72 - 40
-    })
-    expect(paletteMaxHeight(short)).toBe(400 - 72 - 40)
-    expect(paletteMaxHeight(roomy)).toBeGreaterThanOrEqual(PALETTE_FULL_HEIGHT)
-  })
-
   it('lands on whole points', () => {
-    const bounds = paletteBounds({ x: 0, y: 0, width: 1001, height: 601 }, 240.6)
+    const bounds = paletteBounds({ x: 0, y: 0, width: 1001, height: 601 }, 240.6, 301.3)
     for (const value of Object.values(bounds)) expect(Number.isInteger(value)).toBe(true)
   })
 })
@@ -132,12 +130,30 @@ describe('createCommandPalette', () => {
     expect(panel.show).not.toHaveBeenCalled()
   })
 
-  it('grows and shrinks with what it shows, where it stands', () => {
+  it('grows and shrinks with what it shows, where it stood at its tallest', () => {
     const parent = fakeWindow()
     const panel = fakeWindow()
     const palette = createCommandPalette(parent, panel)
     palette.open(state)
     palette.setHeight(300)
+    palette.setHeight(500)
+    expect(panel.setBounds).toHaveBeenLastCalledWith(paletteBounds(parent.getContentBounds(), 500))
+    palette.setHeight(212)
+    expect(panel.setBounds).toHaveBeenLastCalledWith(
+      paletteBounds(parent.getContentBounds(), 212, 500)
+    )
+  })
+
+  // A showing stands where its own list puts it, not where the last one's did.
+  it('takes its place afresh at every showing', () => {
+    const parent = fakeWindow()
+    const panel = fakeWindow()
+    const palette = createCommandPalette(parent, panel)
+    palette.open(state)
+    palette.setHeight(500)
+    palette.close()
+
+    palette.open(state)
     palette.setHeight(212)
     expect(panel.setBounds).toHaveBeenLastCalledWith(paletteBounds(parent.getContentBounds(), 212))
   })

@@ -15,6 +15,7 @@ import {
 import { useRailGlass } from '@/hooks/use-sidebar-glass'
 import { railFadeHeight } from '@/utils/rail-fade'
 import { Button } from '@/components/ui/button'
+import { ModelDownloadProgress } from '@/components/model-download-progress'
 import { GlassMenu } from '@/components/ui/glass-menu'
 import { Menu, MenuItem } from '@/components/ui/menu'
 import { menuItemStyle, menuPopupFrame } from '@/components/menu-button'
@@ -45,7 +46,6 @@ const railOnSheet =
 const mutedText = 'text-style-caption text-ink-body/50'
 const notice = 'shrink-0 flex flex-col gap-2 mx-3 mb-2'
 const noticeRow = 'flex items-center justify-between gap-2'
-const progressTrack = 'h-1 rounded-full bg-bg-field-default overflow-hidden'
 const list = 'flex-1 min-h-0 overflow-y-auto px-3 pb-3 flex flex-col'
 // Stacked up from the box, so the conversation grows upward as a reply comes.
 const conversation = 'mt-auto flex flex-col gap-3'
@@ -303,7 +303,6 @@ function ModelNotice({
   if (status.state === 'ready') return null
 
   if (status.state === 'downloading') {
-    const percent = Math.floor((status.receivedBytes / status.totalBytes) * 100)
     return (
       <div className={notice}>
         <div className={noticeRow}>
@@ -318,19 +317,10 @@ function ModelNotice({
             </Button>
           )}
         </div>
-        <div
-          role="progressbar"
-          aria-label="Model download"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={percent}
-          className={progressTrack}
-        >
-          <div
-            className="h-full bg-border-progress transition-[width]"
-            style={{ width: `${percent}%` }}
-          />
-        </div>
+        <ModelDownloadProgress
+          receivedBytes={status.receivedBytes}
+          totalBytes={status.totalBytes}
+        />
       </div>
     )
   }

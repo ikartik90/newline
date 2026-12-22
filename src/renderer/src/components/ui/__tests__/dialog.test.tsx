@@ -467,10 +467,10 @@ describe('Dialog', () => {
     expect(dialog().dataset.size).toBe('xs')
   })
 
-  // As the glass palette stands (main/command-palette.ts): centred at the
-  // menu's full height, 424px, and never nearer than 24px under the top bar,
-  // 40px above the bottom or 24px from either side.
-  it('places a palette as the glass palette stands', () => {
+  // The command menu in a dialog: centred at its full height, 424px, and never
+  // nearer than 24px under the top bar, 40px above the bottom or 24px from
+  // either side.
+  it('places a palette centred at the command menu’s full height', () => {
     render(
       <Dialog open onClose={vi.fn()} align="palette" size="palette">
         content

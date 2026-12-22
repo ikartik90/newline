@@ -37,8 +37,9 @@ export function useAssistantModel() {
     }
   }, [])
 
+  const download = useCallback(() => void window.api.assistant.download(), [])
   const cancel = useCallback(() => void window.api.assistant.cancelDownload(), [])
-  return { status, cancel }
+  return { status, download, cancel }
 }
 
 const EFFORT_KEY = 'assistantEffort'
@@ -140,10 +141,15 @@ export function useAssistantChat(noteId: string | null) {
   return { messages, usage, pending, error, send, stop, refreshUsage }
 }
 
-/** The copies of the model on this machine, listed while Settings shows them. */
+/**
+ * The copies of the model on this machine, listed while Settings shows them,
+ * and listed again once a download lands.
+ */
 export function useAssistantModels(shown: boolean) {
   const [copies, setCopies] = useState<AssistantModelCopy[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const { status, download, cancel } = useAssistantModel()
+  const ready = status?.state === 'ready'
 
   const reload = useCallback(async () => {
     setCopies(await window.api.assistant.models())
@@ -153,7 +159,7 @@ export function useAssistantModels(shown: boolean) {
     if (!shown) return
     setError(null)
     void reload()
-  }, [shown, reload])
+  }, [shown, ready, reload])
 
   const remove = useCallback(
     async (path: string) => {
@@ -168,5 +174,5 @@ export function useAssistantModels(shown: boolean) {
     [reload]
   )
 
-  return { copies, error, remove }
+  return { copies, status, error, remove, download, cancel }
 }
