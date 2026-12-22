@@ -26,7 +26,11 @@ export const paletteCloseButtonStyle = '-mr-1'
 // `commandList` + `commandGroup`: the scrolling column of groups, each inset
 // 4px from the panel. cmdk moves the focus onto the list once the arrows are
 // used, so it draws no ring of its own; the highlighted row says where it is.
+// In a dialog the list stops at 384px; on the glass palette's window it runs
+// as far as the window's bars let the palette stand (main/command-palette.ts).
 export const paletteListStyle = 'flex flex-col gap-1 py-2 max-h-96 overflow-y-auto outline-none'
+export const paletteListUncappedStyle =
+  'flex flex-col gap-1 py-2 min-h-0 overflow-y-auto outline-none'
 export const paletteGroupStyle = 'flex flex-col px-1'
 export const paletteGroupHeadingStyle =
   'flex items-center h-6 px-2 text-style-caption text-ink-body/50'

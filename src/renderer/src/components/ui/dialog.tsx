@@ -124,9 +124,10 @@ const alignStyle: Record<DialogAlign, string> = {
   'bottom-center': 'mt-auto mb-[25dvh] max-h-none',
   bottom: 'mt-auto mb-4 max-h-none',
   stretch: 'my-4 h-[calc(100dvh-32px)] max-h-none',
-  // As the glass palette stands (main/command-palette.ts): centred at the
-  // menu's full height, 424px, so the field stays put as the list filters, and
-  // never nearer than 24px under the 48px top bar or 40px above the bottom.
+  // The command menu in a dialog: centred at its full height, 424px (its list
+  // stops at 384px), so the field stays put as the list filters, and never
+  // nearer than 24px under the 48px top bar or 40px above the bottom. The glass
+  // palette, in a window of its own, runs to the bars (main/command-palette.ts).
   palette:
     'mt-[max(72px,calc((100dvh-424px)/2))] mb-auto max-h-[calc(100dvh-max(72px,calc((100dvh-424px)/2))-40px)]'
 }

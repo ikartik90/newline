@@ -171,7 +171,32 @@ describe('CommandPalette', () => {
     await waitFor(() => expect(document.activeElement).toBe(field))
   })
 
-  it('tells main how tall it stands', async () => {
+  // Main stops it at the window's bars; it stops its list nowhere short of them.
+  it('runs its list as far as main allows, with no cap of its own', () => {
+    render(<CommandPalette />)
+    showWith({ sidebarCollapsed: false, noteOpen: false, assistantOpen: false, theme: 'light' })
+    expect(menu().className).not.toMatch(/\bmax-h-/)
+  })
+
+  // Main centres it on its height, so it measures once its notes are in:
+  // measured before, it would climb the window as they arrived.
+  it('tells main how tall it stands once its notes have answered', async () => {
+    let answer: (notes: Note[]) => void = () => {}
+    vi.mocked(window.api.notes.list).mockImplementationOnce(
+      () => new Promise<Note[]>((resolve) => (answer = resolve))
+    )
+    render(<CommandPalette />)
+    showWith({ sidebarCollapsed: false, noteOpen: false, assistantOpen: false, theme: 'light' })
+    await act(async () => {})
+    expect(palette.setHeight).not.toHaveBeenCalled()
+
+    await act(async () => answer([note]))
+    await waitFor(() => expect(palette.setHeight).toHaveBeenCalled())
+  })
+
+  // A search main never answers would leave it unshown.
+  it('tells main how tall it stands even when the notes do not come', async () => {
+    vi.mocked(window.api.notes.list).mockRejectedValueOnce(new Error('gone'))
     render(<CommandPalette />)
     showWith({ sidebarCollapsed: false, noteOpen: false, assistantOpen: false, theme: 'light' })
     await waitFor(() => expect(palette.setHeight).toHaveBeenCalled())

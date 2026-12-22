@@ -24,32 +24,32 @@ export const PALETTE_WIDTH = 480
 /** The flag main hands a window whose command menu is this palette. */
 export const GLASS_PALETTE_ARG = '--glass-command-palette'
 
-/** The menu at its fullest: the 40px field over the list's most, 384px. */
-export const PALETTE_FULL_HEIGHT = 424
-
-// The least window it keeps: 24px on either side, 24px under the 48px top
-// bar and 40px above the bottom. With room to spare it stands centred at its
-// full height, and a shorter list hangs from that top, so the field never
-// moves as the list filters.
+// It keeps clear of the window's 48px top bar and the 40px along its bottom,
+// and 24px of either side; all the rest is its own. It stands centred between
+// the bars on the tallest it has stood this showing, so a list that filters
+// shorter keeps its field where it was; past the bars its list scrolls.
 const INLINE_MARGIN = 24
-const TOP = 48 + 24
-const BOTTOM = 40
+const TOP_BAR = 48
+const BOTTOM_BAR = 40
 
-const topIn = (content: Rectangle) => Math.max(TOP, (content.height - PALETTE_FULL_HEIGHT) / 2)
-
-/** The most the palette may stand over `content`; its list scrolls past it. */
+/** The most the palette may stand over `content`: all of it between the bars. */
 export function paletteMaxHeight(content: Rectangle): number {
-  return Math.floor(content.height - topIn(content) - BOTTOM)
+  return Math.max(0, Math.floor(content.height - TOP_BAR - BOTTOM_BAR))
 }
 
-/** Where the palette stands over the note window's content, `height` tall. */
-export function paletteBounds(content: Rectangle, height: number): Rectangle {
+/**
+ * Where the palette stands over the note window's content, `height` tall,
+ * centred on `tallest`, the most it has stood this showing.
+ */
+export function paletteBounds(content: Rectangle, height: number, tallest = height): Rectangle {
   const width = Math.min(PALETTE_WIDTH, content.width - INLINE_MARGIN * 2)
+  const room = paletteMaxHeight(content)
+  const centredOn = Math.min(Math.max(height, tallest), room)
   return {
     x: Math.round(content.x + (content.width - width) / 2),
-    y: Math.round(content.y + topIn(content)),
+    y: Math.round(content.y + TOP_BAR + (room - centredOn) / 2),
     width: Math.round(width),
-    height: Math.round(Math.min(height, paletteMaxHeight(content)))
+    height: Math.round(Math.min(height, room))
   }
 }
 
@@ -120,6 +120,8 @@ export function createCommandPalette(
   let opening = false
   // The note window dims under it while it shows.
   let shown = false
+  // The most this showing has stood, which it is centred on.
+  let tallest = 0
   const tell = (visible: boolean) => {
     shown = visible
     if (parent.isDestroyed()) return
@@ -127,7 +129,7 @@ export function createCommandPalette(
     parent.webContents.send('palette:visible', visible)
   }
   const place = (height: number) =>
-    panel.setBounds(paletteBounds(parent.getContentBounds(), height))
+    panel.setBounds(paletteBounds(parent.getContentBounds(), height, tallest))
   const hide = () => {
     opening = false
     if (!panel.isDestroyed() && panel.isVisible()) panel.hide()
@@ -157,11 +159,13 @@ export function createCommandPalette(
     open(state) {
       if (panel.isDestroyed()) return
       opening = true
+      tallest = 0
       place(panel.getBounds().height)
       panel.webContents.send('palette:show', state, paletteMaxHeight(parent.getContentBounds()))
     },
     setHeight(height) {
       if (panel.isDestroyed() || !Number.isFinite(height) || height <= 0) return
+      tallest = Math.max(tallest, height)
       place(height)
       if (!opening) return
       opening = false

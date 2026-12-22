@@ -1,4 +1,4 @@
-import { useState, type ComponentType, type SVGProps } from 'react'
+import { useEffect, useState, type ComponentType, type SVGProps } from 'react'
 import { Command } from 'cmdk'
 import { Dialog } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -23,6 +23,7 @@ import {
   paletteItemStyle as itemStyle,
   paletteItemTitleStyle as itemTitleStyle,
   paletteListStyle as listStyle,
+  paletteListUncappedStyle as uncappedListStyle,
   paletteRootStyle as rootStyle
 } from '@/components/palette-recipe'
 
@@ -99,16 +100,27 @@ export function CommandMenuPanel({
   actions,
   onOpenNote,
   onClose,
-  autoFocus = false
+  autoFocus = false,
+  uncapped = false,
+  onNotesAnswered
 }: Omit<CommandMenuProps, 'open'> & {
   /** Take the focus on mount, where no dialog hands it over. */
   autoFocus?: boolean
+  /** Run the list as far as what holds it allows, rather than stopping it at 384px. */
+  uncapped?: boolean
+  /** Once main has first answered with the notes, so the rows are all there. */
+  onNotesAnswered?: () => void
 }) {
   const [query, setQuery] = useState('')
   // Key chips name keys; a device without a keyboard is shown none, and gets a
   // close button in the Esc chip's place.
   const hasCursor = useHasCursor()
-  const notes = useNoteSearch(query)
+  const found = useNoteSearch(query)
+  const answered = found !== null
+  const notes = found ?? []
+  useEffect(() => {
+    if (answered) onNotesAnswered?.()
+  }, [answered, onNotesAnswered])
   const needle = query.trim().toLowerCase()
   const shown = needle ? notes : notes.slice(0, RECENT_LIMIT)
   const matching = needle
@@ -160,7 +172,7 @@ export function CommandMenuPanel({
         )}
       </div>
 
-      <Command.List className={listStyle}>
+      <Command.List className={uncapped ? uncappedListStyle : listStyle}>
         <Command.Empty className={emptyStyle}>No results</Command.Empty>
 
         {shown.length > 0 && (
